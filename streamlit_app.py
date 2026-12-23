@@ -31,9 +31,39 @@ h1 {color: #172554;}
 def load_data():
     return pd.read_csv("customer_data.csv")
 
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+
 @st.cache_resource
-def load_model():
-    return joblib.load("customer_model.pkl")
+def load_model(data):
+    numeric_features = [
+        "Age",
+        "Website_Visits",
+        "Previous_Purchases",
+        "Ad_Clicks"
+    ]
+
+    categorical_features = ["Marketing_Channel"]
+
+    preprocessor = ColumnTransformer([
+        ("numeric", StandardScaler(), numeric_features),
+        ("categorical", OneHotEncoder(handle_unknown="ignore"),
+         categorical_features)
+    ])
+
+    model = Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", LogisticRegression(max_iter=1000))
+    ])
+
+    model.fit(
+        data[numeric_features + categorical_features],
+        data["Converted"]
+    )
+
+    return model
 
 # ---------------- SIDEBAR ----------------
 st.sidebar.title("📊 Acquisition AI")
@@ -53,7 +83,7 @@ page = st.sidebar.radio(
 # ---------------- LOAD FILES ----------------
 try:
     data = load_data()
-    model = load_model()
+    model = load_model(data)
 except FileNotFoundError:
     st.error(
         "The dataset or trained model is missing. "
